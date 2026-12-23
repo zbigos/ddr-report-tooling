@@ -31,5 +31,5 @@ In `ddrreport/`:
 - `layout.py` and `runs.py` refuse formats they do not know. Runs from before `format` existed still load.
 - Pages only draw. Anything that is a result belongs in `crosstalk.py` or `ddrcheck`, where a test can see it.
 - `tests/helpers.py` makes runs with a known swing, delay and crosstalk. A new number needs a test against such a run.
-- No Python file over 350 lines; aim for 250. `mypy --strict ddrreport` has to pass. Run `pytest` before committing.
+- No Python file over 350 lines, tests and examples included: `tests/test_file_length.py` and CI fail on it; aim for 250. `mypy --strict ddrreport` has to pass. Run `pytest` before committing.
 - After changing a page, make the example report again and look at it, and redraw `docs/img/net.png`.
