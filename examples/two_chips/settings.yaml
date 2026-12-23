@@ -1,0 +1,6 @@
+title: Two DDR3 chips, the example of ddrcheck
+vddq: 1.35             # DDR3L
+rate_mts: 800
+vih_ac_mv: 135
+vih_dc_mv: 90
+crosstalk_mv: 60

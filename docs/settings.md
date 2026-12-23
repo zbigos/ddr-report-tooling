@@ -1,0 +1,18 @@
+# Settings
+
+A YAML file for `--settings`. It is needed for simulations; for a layout check alone it is not, but it can give the title.
+Unknown keys are errors.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `vddq` | required | supply of the drivers, V |
+| `rate_mts` | required | data rate, MT/s. Address and command are sampled once in a clock, so their bits are taken twice as long |
+| `vih_ac_mv` | required | how far a signal has to be from VREF when it is sampled, mV. From the DRAM's data sheet, for its speed grade |
+| `vih_dc_mv` | required | the DC threshold, mV. Only drawn in the eye |
+| `crosstalk_mv` | required | most that all neighbours together may add at the receiver, mV. Your own budget; no standard gives it |
+| `edge_ps` | 100 | rise time of the drivers, 10 to 90 %. Shorter means more crosstalk |
+| `bits` | 3000 | random bits in each eye |
+| `title` | `DRAM routing` | on the cover |
+
+`vih_ac_mv` and `vih_dc_mv` belong to the DRAM. For reads they are used for the FPGA too, so look at its data sheet if it needs
+more.
