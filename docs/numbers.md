@@ -14,7 +14,15 @@
 | Who drives, resistance, capacitance | `run.json`: `ports` | `kicad-openems` | the `loads` in its config, typed in by the user from data sheets |
 | Data rate, supply, edge, thresholds, crosstalk limit | `settings.yaml` | the user | the DRAM's data sheet, and the user's own budget |
 
-`check.json` and `run.json` both hold the checksum of the board file. If they differ, the cover says so.
+### Do they belong together?
+
+`check.json` holds the checksum of the board file. `run.json` holds the one of the board that was simulated (`board_sha256`), and
+those of later versions of the board for which nothing in the simulated model has changed (`also_boards`). If the board of the
+layout check is not among them, the cover names the group.
+
+So after a change to the board: run `ddrcheck check` and `kicad-openems check` again, both take seconds, and then make the report.
+Only groups that `kicad-openems check` calls outdated have to be simulated again. What counts as a change is in
+[its docs](https://github.com/zbigos/kicad-openEMS-tools/blob/main/docs/up_to_date.md). Runs in `work/outdated` are never read.
 
 ## What is done with it
 

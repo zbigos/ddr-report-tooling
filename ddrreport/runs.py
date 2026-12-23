@@ -27,6 +27,12 @@ class Run:
         return self.info["group"], self.info["scenario"], self.info["driver"]
 
     @property
+    def boards(self) -> frozenset[str]:
+        """Checksums of all board files that this run holds for: the simulated one, and later ones with the same model."""
+        simulated = self.info.get("board_sha256")
+        return frozenset([simulated, *self.info.get("also_boards", [])] if simulated else [])
+
+    @property
     def nets(self) -> list[str]:
         """The driven net, or both halves of a pair, P first."""
         driven = [port for port in self.info["ports"] if port["excite"]]
@@ -44,6 +50,8 @@ def load(path: Path) -> list[Run]:
         raise ValueError(f"{path} is not a folder with runs")
     found: dict[tuple[str, str, str], Run] = {}
     for file in sorted(path.rglob("run.json")):
+        if "outdated" in file.relative_to(path).parts:       # where kicad-openems puts runs of an older model
+            continue
         if (file.parent / "port_ut_0").exists():             # archived runs keep only run.json
             run = _read(str(file.parent), lambda name, folder=file.parent: (folder / name).read_text())   # type: ignore[misc]
             found[run.key] = run

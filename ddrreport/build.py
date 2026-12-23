@@ -14,12 +14,14 @@ from .style import short
 def notes(layouts: list[Layout], runs: list[Run], settings: Settings | None) -> list[str]:
     """Reasons to trust the results less than they look."""
     out = []
-    boards = {run.info["board_sha256"] for run in runs if "board_sha256" in run.info}
-    checked = {layout.data["board_sha256"] for layout in layouts}
-    if len(boards) > 1:
-        out.append("The simulations are of different versions of the board.")
-    if boards and checked and boards != checked:
-        out.append("The simulations and the layout check are of different versions of the board. Redo the older one.")
+    dated = [run for run in runs if run.boards]
+    if checked := {layout.data["board_sha256"] for layout in layouts}:
+        others = sorted({f"{run.key[0]}, {run.key[1]}" for run in dated if not checked <= run.boards})
+        if others:
+            out.append(f"These simulations are of another version of the board than the layout check: {'; '.join(others)}. Run "
+                       "kicad-openems check on the board: it accepts those that the change does not affect. Repeat the others.")
+    elif dated and not frozenset.intersection(*(run.boards for run in dated)):
+        out.append("The simulations are of different versions of the board. Run kicad-openems check, and repeat what is outdated.")
     if any("board_sha256" not in run.info for run in runs):
         out.append("Some simulations do not say which board they are of, so this report cannot tell whether they are up to date.")
     if settings:

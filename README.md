@@ -50,6 +50,16 @@ kicad-openems run sim.yaml --archive runs                      # hours for a who
 ddrreport --check check --runs runs --settings settings.yaml -o report.pdf
 ```
 
+After a change to the board, repeat only what it affects:
+
+```bash
+ddrcheck check board.kicad_pcb pinout/ -o check                # seconds
+kicad-openems check sim.yaml                                   # seconds: which simulations still hold?
+kicad-openems run sim.yaml --archive runs                      # only those that do not
+```
+
+Without that, the cover warns about every simulation of an older board: see [docs/numbers.md](docs/numbers.md#do-they-belong-together).
+
 `--runs` takes the work folder or the archive. A report on a part of the runs is possible at any time; it says `INCOMPLETE`.
 
 Before trusting it, read what is [not included](docs/numbers.md). In short: it is about crosstalk and matching, and not a

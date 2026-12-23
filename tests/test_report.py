@@ -67,12 +67,33 @@ def test_missing_runs_are_not_a_pass(tmp_path, capsys, inputs):
     assert code == 1 and not said["complete"] and "DQ1, DQ2" in said["notes"][0]
 
 
-@pytest.mark.parametrize("extra, words", [(dict(board_sha256="other"), "different versions"), (dict(board_sha256=None), "do not say which board"),
+@pytest.mark.parametrize("extra, words", [(dict(board_sha256="other"), "another version of the board than the layout check: byte0, write"), (dict(board_sha256=None), "do not say which board"),
                                           (dict(fmax_ghz=5.0), "stop at 5 GHz")])
 def test_doubts_are_on_the_cover(tmp_path, capsys, inputs, extra, words):
     inputs[3] = str(bus(tmp_path / "x", **extra))
     code, said = result(capsys, inputs)
     assert code == 0 and len(said["notes"]) == 1 and words in said["notes"][0]
+
+
+def test_runs_that_still_hold_after_a_change_of_the_board(tmp_path, capsys, inputs):
+    """kicad-openems check adds the new board to the runs whose model is still the same."""
+    inputs[3] = str(bus(tmp_path / "x", board_sha256="older", also_boards=["old", "abc"]))
+    assert result(capsys, inputs)[1]["notes"] == []
+
+
+def test_versions_of_the_board_without_a_layout_check(tmp_path, capsys, inputs):
+    bus(tmp_path / "x", board_sha256="old", also_boards=["new"])
+    bus(tmp_path / "x", board_sha256="new", scenario="read", drive="U2")
+    inputs[3] = str(tmp_path / "x")
+    assert len(result(capsys, inputs[2:])[1]["notes"]) == 1              # only that there is no layout check
+    bus(tmp_path / "x", board_sha256="newest", scenario="idle")
+    assert "different versions" in result(capsys, inputs[2:])[1]["notes"][0]
+
+
+def test_outdated_runs_are_not_read(tmp_path):
+    write_run(tmp_path / "work/runs", "DQ0")
+    write_run(tmp_path / "work/outdated", "DQ1")
+    assert [run.key[2] for run in runs.load(tmp_path / "work")] == ["DQ0"]
 
 
 def test_archives_read_like_folders(tmp_path):

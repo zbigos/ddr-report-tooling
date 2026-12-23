@@ -5,7 +5,8 @@
 ## Making a report
 
 1. Run `ddrcheck check ... -o check` on the current board. Fix or explain its errors first: simulating a broken layout is a waste.
-2. Simulate with `kicad-openems`; its own `AGENTS.md` says how. Do it on the same version of the board.
+2. Simulate with `kicad-openems`; its own `AGENTS.md` says how. If there are runs already, start with `kicad-openems check`: runs
+   that a change of the board does not affect need no repeating.
 3. Write the settings (`docs/settings.md`). Thresholds come from the DRAM's data sheet and the crosstalk limit from the user. Never
    make them up, and never loosen them to get a pass.
 4. Run `ddrreport ... --json`. Tell the user every entry in `notes`, and which nets are not `ok`.
