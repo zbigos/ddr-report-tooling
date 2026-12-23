@@ -1,6 +1,6 @@
 # Input for kicad-openems. The board is examples/two_chips of kicad-inspection-tools, expected next to this repo.
 board: ../../../kicad-inspection-tools/examples/two_chips/board.kicad_pcb
-planes: [In1.Cu, B.Cu]
+planes: [In1.Cu, In3.Cu, B.Cu]
 ac_ground: GND
 mesh: {xy_mm: 0.05}
 groups:

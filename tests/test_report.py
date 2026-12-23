@@ -38,7 +38,7 @@ def test_the_example(tmp_path, capsys):
     code, said = result(capsys, ["--check", str(folder / "check"), "--runs", str(folder / "runs"), "--settings",
                                  str(folder / "settings.yaml"), "-o", str(tmp_path / "r.pdf"), "--json"])
     assert code == 1 and said["complete"] and said["layouts"][0]["errors"] == 2
-    assert max((net["crosstalk_mv"], net["net"]) for net in said["nets"]) == (pytest.approx(38.3, abs=0.1), "ddr3_dq[4]")
+    assert max((net["crosstalk_mv"], net["net"]) for net in said["nets"]) == (pytest.approx(35.9, abs=0.1), "ddr3_dq[5]")
     assert len(said["notes"]) == 1 and "5 GHz" in said["notes"][0]       # and not that the inputs are of different boards
 
 
