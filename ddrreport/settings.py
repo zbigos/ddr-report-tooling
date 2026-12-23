@@ -1,0 +1,38 @@
+"""The report's own file: speed, supply and limits. docs/settings.md explains every key."""
+import dataclasses
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+
+@dataclass
+class Settings:
+    vddq: float                      # V
+    rate_mts: float                  # data rate; address and command change at half of it
+    vih_ac_mv: float                 # the receiver needs this much above VREF, and as much below, when it samples
+    vih_dc_mv: float                 # drawn in the eye, not judged
+    crosstalk_mv: float              # all neighbours together, at the receiver
+    title: str = ""
+    edge_ps: float = 100             # 10 to 90 %, of every driver
+    bits: int = 3000                 # random bits in an eye
+
+    def ui_ps(self, shared: bool) -> float:
+        """How long a bit lasts. `shared` is address and command, which are sampled once in a clock."""
+        return 1e6 / self.rate_mts * (2 if shared else 1)
+
+
+def load(path: Path) -> Settings:
+    data: Any = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError(f"{path}: expected keys and values")
+    fields = {f.name: f for f in dataclasses.fields(Settings)}
+    if unknown := sorted(set(data) - set(fields)):
+        raise ValueError(f"{path}: unknown key {', '.join(unknown)}; there are {', '.join(fields)}")
+    if lacking := [name for name, f in fields.items() if f.default is dataclasses.MISSING and name not in data]:
+        raise ValueError(f"{path}: needs {', '.join(lacking)}")
+    for name, value in data.items():
+        if name != "title" and not (isinstance(value, (int, float)) and value > 0):
+            raise ValueError(f"{path}: {name} has to be a number above 0")
+    return Settings(**data)

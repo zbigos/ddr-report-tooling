@@ -1,0 +1,12 @@
+# Input for kicad-openems. The board is examples/two_chips of kicad-inspection-tools, expected next to this repo.
+board: ../../../kicad-inspection-tools/examples/two_chips/board.kicad_pcb
+planes: [In1.Cu, B.Cu]
+ac_ground: GND
+mesh: {xy_mm: 0.05}
+groups:
+  byte0:
+    nets_regex: 'ddr3_(dq\[[0-7]\]|dm\[0\])'
+    pairs: {dqs0: ["ddr3_dqs_p[0]", "ddr3_dqs_n[0]"]}
+    scenarios:
+      write: {drive: U1, loads: {U1: {ohm: 40}, U2: {ohm: 60, pf: 1.5}}}
+archive: {dir: runs}
