@@ -8,14 +8,14 @@ from ..style import page, passed, save, table
 PER_PAGE = 30
 
 
-def add(pdf: PdfPages, victims: list[Victim], settings: Settings, unfinished: bool) -> None:
+def add(pdf: PdfPages, victims: list[Victim], settings: Settings, incomplete: bool) -> None:
     good = sum(v.ok(settings) for v in victims)
     ranked = sorted(victims, key=lambda v: -v.worst_mv)
     for start in range(0, len(ranked), PER_PAGE):
         fig = page(f"Crosstalk · {victims[0].group}, {victims[0].scenario}", f"driven by {', '.join(sorted({v.drive for v in victims}))}   ·   "
                    f"limit {settings.crosstalk_mv:g} mV with {settings.edge_ps:g} ps edges   ·   most crosstalk first",
-                   f"{good} / {len(victims)} pass", "not all runs are finished" if unfinished else "",
-                   False if good < len(victims) else None if unfinished else True)
+                   f"{good} / {len(victims)} pass", "incomplete, see the first page" if incomplete else "",
+                   False if good < len(victims) else None if incomplete else True)
         rows = []
         for v in ranked[start:start + PER_PAGE]:
             worst = next(iter(v.noise), "")

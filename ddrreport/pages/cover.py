@@ -13,7 +13,7 @@ from ..style import AMBER, GREY, page, passed, save, table
 
 
 def add(pdf: PdfPages, layouts: list[Layout], runs: list[Run], victims: list[Victim], settings: Settings | None,
-        notes: list[str], unfinished: set[tuple[str, str]], ok: bool | None) -> None:
+        notes: list[str], incomplete: set[tuple[str, str]], ok: bool | None) -> None:
     boards = sorted({layout.data["board"] for layout in layouts} | {run.info["board"] for run in runs if "board" in run.info})
     title = settings.title if settings and settings.title else "DRAM routing"
     fig = page(title, ", ".join(boards) or "board not named", "INCOMPLETE" if ok is None else passed(ok), f"{datetime.date.today():%d %B %Y}", ok)
@@ -39,7 +39,7 @@ def add(pdf: PdfPages, layouts: list[Layout], runs: list[Run], victims: list[Vic
             eye = min(members, key=lambda v: v.eye.margin_mv - v.need_mv)
             rows.append([group, scenario, str(len(members)), f"{noise.worst_mv:.1f} mV", noise.name,
                          f"{eye.eye.margin_mv - eye.need_mv:+.0f} mV", eye.name,
-                         "FAIL" if not all(v.ok(settings) for v in members) else "unfinished" if (group, scenario) in unfinished else "PASS"])
+                         "FAIL" if not all(v.ok(settings) for v in members) else "incomplete" if (group, scenario) in incomplete else "PASS"])
         top = table(fig, 0.06, top - 0.015, 0.88, [("Group", 1.2, "l"), ("Scenario", 1.2, "l"), ("Nets", 0.6, "r"),
                     ("Most crosstalk", 1.2, "r"), ("on", 1.2, "l"), ("Least eye margin", 1.2, "r"), ("on", 1.2, "l"),
                     ("Result", 0.8, "c")], rows) - 0.05

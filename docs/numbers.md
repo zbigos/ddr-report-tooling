@@ -20,6 +20,18 @@
 those of later versions of the board for which nothing in the simulated model has changed (`also_boards`). If the board of the
 layout check is not among them, the cover names the group.
 
+### Is anything missing?
+
+A result says `INCOMPLETE`, and never `PASS`, if some crosstalk is known to be missing:
+
+- nets of the group that were never driven, because their runs are not finished;
+- other signals close to the group that are not in it. `kicad-openems check` finds them on the current board and notes them in
+  `run.json` (`not_simulated`). Say an address trace was moved next to DQ3: the cover names it, with its distance and length.
+
+If such a signal does not matter, put it into `neighbours.ignore` in the config of `kicad-openems` and run its `check` again.
+
+### After a change to the board
+
 So after a change to the board: run `ddrcheck check` and `kicad-openems check` again, both take seconds, and then make the report.
 Only groups that `kicad-openems check` calls outdated have to be simulated again. What counts as a change is in
 [its docs](https://github.com/zbigos/kicad-openEMS-tools/blob/main/docs/up_to_date.md). Runs in `work/outdated` are never read.

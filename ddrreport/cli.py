@@ -9,7 +9,7 @@ from . import build, layout, runs, settings
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="ddrreport", description="Write a PDF about the routing of a DRAM interface. "
-                                 "Exit codes: 0 everything passed, 1 something failed or runs are missing, 2 could not write the report.")
+                                 "Exit codes: 0 everything passed, 1 something failed or some crosstalk is missing, 2 could not write the report.")
     ap.add_argument("--check", type=Path, action="append", default=[], help="what ddrcheck check -o wrote; can be given more than once")
     ap.add_argument("--runs", type=Path, action="append", default=[],
                     help="kicad-openems work folder or archive; can be given more than once. Needs --settings")
@@ -30,7 +30,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(dict(ok=False, error=str(e))) if args.json else f"error: {e}", file=sys.stdout if args.json else sys.stderr)
         return 2
     if args.json:
-        print(json.dumps(dict(ok=bool(ok), complete=not build.missing(simulated), out=str(args.out), notes=notes, layouts=[
+        print(json.dumps(dict(ok=bool(ok), complete=not (build.missing(simulated) or build.close_by(simulated)), out=str(args.out), notes=notes, layouts=[
             dict(interface=one.name, ok=one.data["ok"], errors=one.data["errors"], warnings=one.data["warnings"]) for one in layouts],
             nets=[dict(group=v.group, scenario=v.scenario, net=v.name, receiver=v.at, crosstalk_mv=round(v.worst_mv, 2),
                        eye_high_mv=round(v.eye.high_mv, 1), eye_low_mv=round(v.eye.low_mv, 1), need_mv=v.need_mv,
@@ -38,7 +38,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         for note in notes:
             print(f"note: {note}")
-        print(f"wrote {args.out}: {'incomplete, runs are missing' if ok is None else 'everything passed' if ok else 'something FAILED'}")
+        print(f"wrote {args.out}: {'incomplete, some crosstalk is missing' if ok is None else 'everything passed' if ok else 'something FAILED'}")
     return 0 if ok else 1
 
 

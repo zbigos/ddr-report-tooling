@@ -54,7 +54,7 @@ def passed(ok: bool) -> str:
 
 def verdicts(i: int, j: int, text: str) -> dict[str, Any]:
     """Colour for the cells that give a result."""
-    colour = {"PASS": GREEN, "FAIL": RED, "error": RED, "warning": AMBER, "unfinished": AMBER}.get(text)
+    colour = {"PASS": GREEN, "FAIL": RED, "error": RED, "warning": AMBER, "incomplete": AMBER}.get(text)
     return {"color": colour, "weight": "bold"} if colour else {}
 
 

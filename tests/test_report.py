@@ -75,6 +75,20 @@ def test_doubts_are_on_the_cover(tmp_path, capsys, inputs, extra, words):
     assert code == 0 and len(said["notes"]) == 1 and words in said["notes"][0]
 
 
+def test_signals_next_to_a_group_are_not_a_pass(tmp_path, capsys, inputs):
+    close = dict(net="/ddr/CKE", next_to="/ddr/DQ1", layer="F.Cu", gap_mm=0.152, length_mm=6.04)
+    inputs[3] = str(bus(tmp_path / "x", not_simulated=[close]))
+    code, said = result(capsys, inputs)
+    assert code == 1 and not said["complete"] and all(net["ok"] for net in said["nets"])
+    assert len(said["notes"]) == 1 and "CKE, 6.0 mm next to DQ1 at 0.15 mm" in said["notes"][0]
+
+
+def test_runs_from_before_the_check_for_neighbours(tmp_path, capsys, inputs):
+    inputs[3] = str(bus(tmp_path / "x", not_simulated=None))
+    code, said = result(capsys, inputs)
+    assert code == 0 and "do not say whether other signals run close" in said["notes"][0]
+
+
 def test_runs_that_still_hold_after_a_change_of_the_board(tmp_path, capsys, inputs):
     """kicad-openems check adds the new board to the runs whose model is still the same."""
     inputs[3] = str(bus(tmp_path / "x", board_sha256="older", also_boards=["old", "abc"]))

@@ -36,7 +36,7 @@ def write_run(folder, driver, nets=NETS, couple=None, group="byte0", scenario="w
             for kind, values in (("ut", u), ("it", i)):
                 np.savetxt(where / f"port_{kind}_{number}", np.column_stack([t, values]), header="time value", comments="% ")
     info = dict(group=group, scenario=scenario, driver=driver, time_ns=2.5, ports=ports, format=1, board="b.kicad_pcb",
-                board_sha256="abc", fmax_ghz=20.0) | extra
+                board_sha256="abc", fmax_ghz=20.0, not_simulated=[]) | extra
     (where / "run.json").write_text(json.dumps({key: value for key, value in info.items() if value is not None}))
     return where
 

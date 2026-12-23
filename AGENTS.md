@@ -12,7 +12,8 @@
 4. Run `ddrreport ... --json`. Tell the user every entry in `notes`, and which nets are not `ok`.
 5. Look at the pages before handing over (`pdftoppm -r 90 -png report.pdf page`).
 
-`INCOMPLETE` means that some nets were never driven, so crosstalk is missing even from the nets that show a result.
+`INCOMPLETE` means that crosstalk is missing even from the nets that show a result: some nets were never driven, or another signal runs
+close to the group and is not in it. The notes say which. Only the user can decide that such a signal does not matter.
 
 ## The code
 

@@ -1,5 +1,6 @@
 """Put the report together from whatever inputs there are."""
 from pathlib import Path
+from typing import Any
 
 from matplotlib.backends.backend_pdf import PdfPages
 
@@ -36,7 +37,23 @@ def notes(layouts: list[Layout], runs: list[Run], settings: Settings | None) -> 
     for (group, scenario), nets in missing(runs).items():
         out.append(f"{group}, {scenario}: not all runs are finished. What these nets add to the crosstalk is missing: "
                    f"{', '.join(sorted(map(short, nets)))}.")
+    for (group, scenario), close in close_by(runs).items():
+        told = "; ".join(f"{short(one['net'])}, {one['length_mm']:.1f} mm next to {short(one['next_to'])} at {one['gap_mm']:.2f} mm"
+                         for one in close)
+        out.append(f"{group}, {scenario}: other signals run close to these nets and are not simulated, so their crosstalk is missing: "
+                   f"{told}. Add them to the group, or to neighbours.ignore if they do not matter.")
+    if silent := sorted({f"{run.key[0]}, {run.key[1]}" for run in runs if "not_simulated" not in run.info}):
+        out.append(f"{'; '.join(silent)}: these runs do not say whether other signals run close to them. kicad-openems check finds out.")
     return out
+
+
+def close_by(runs: list[Run]) -> dict[tuple[str, str], list[dict[str, Any]]]:
+    """Signals that kicad-openems found next to a group but not in it, by group and scenario."""
+    out: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for run in sorted(runs, key=lambda run: run.key):
+        seen = out.setdefault((run.key[0], run.key[1]), [])
+        seen += [one for one in run.info.get("not_simulated", []) if one["net"] not in {other["net"] for other in seen}]
+    return {key: close for key, close in out.items() if close}
 
 
 def missing(runs: list[Run]) -> dict[tuple[str, str], set[str]]:
@@ -53,7 +70,7 @@ def write(path: Path, layouts: list[Layout], runs: list[Run], settings: Settings
         -> tuple[bool | None, list[Victim], list[str]]:
     """Returns whether everything passed, the simulated nets, and the notes on the cover.
 
-    Nothing has failed so far, but runs are missing: that is None."""
+    Nothing has failed so far, but some of the crosstalk is missing: that is None."""
     judged: list[Victim] = []
     owner: dict[int, Layout | None] = {}
     if settings:
@@ -65,12 +82,12 @@ def write(path: Path, layouts: list[Layout], runs: list[Run], settings: Settings
                 judged.append(one)
     remarks = notes(layouts, runs, settings)
     ok: bool | None = all(layout.data["ok"] for layout in layouts) and (settings is None or all(v.ok(settings) for v in judged))
-    left = missing(runs)
+    left = set(missing(runs)) | set(close_by(runs))
     if ok and left:
         ok = None
     path.parent.mkdir(parents=True, exist_ok=True)
     with PdfPages(path) as pdf:
-        cover.add(pdf, layouts, runs, judged, settings, remarks, set(left), ok)
+        cover.add(pdf, layouts, runs, judged, settings, remarks, left, ok)
         for layout in layouts:
             findings.add(pdf, layout)
             matching.add(pdf, layout)

@@ -60,7 +60,8 @@ kicad-openems run sim.yaml --archive runs                      # only those that
 
 Without that, the cover warns about every simulation of an older board: see [docs/numbers.md](docs/numbers.md#do-they-belong-together).
 
-`--runs` takes the work folder or the archive. A report on a part of the runs is possible at any time; it says `INCOMPLETE`.
+`--runs` takes the work folder or the archive. A report on a part of the runs is possible at any time; it says `INCOMPLETE`. So does one where another signal
+runs close to a simulated group without being part of it.
 
 Before trusting it, read what is [not included](docs/numbers.md). In short: it is about crosstalk and matching, and not a
 timing sign-off.
