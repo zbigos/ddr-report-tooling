@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ddrreport"
+version = "0.1.0"
+description = "PDF reports on DDR3 and DDR4 routing, from layout checks and openEMS simulations"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["numpy", "pyyaml", "matplotlib", "cmocean"]
+
+[project.optional-dependencies]
+test = ["pytest", "mypy", "types-PyYAML"]
+
+[project.scripts]
+ddrreport = "ddrreport.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["ddrreport*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.mypy]
+strict = true
+
+[[tool.mypy.overrides]]
+module = ["matplotlib.*", "cmocean.*"]
+ignore_missing_imports = true
