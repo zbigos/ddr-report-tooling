@@ -22,7 +22,7 @@ Python 3.10 or newer.
 $ pip install -e .
 $ cd examples/two_chips
 $ ddrreport --check check --runs runs --settings settings.yaml -o report.pdf
-note: Edges of 100 ps have content up to 8.8 GHz, but the simulations stop at 5 GHz. The waveforms are smoother than the real ones.
+note: The simulations stop at 5 GHz, too low for edges of 100 ps, so all drivers have edges of 178 ps here. Faster ones would give higher peaks of crosstalk.
 wrote report.pdf: something FAILED
 ```
 
@@ -40,7 +40,7 @@ for a script.
 | Layout findings | what `ddrcheck` found, numbered on a map |
 | Bus matching | for every byte and the address group, at every chip: lengths, package and board delay, skew |
 | Crosstalk | all nets of a simulated group in one table |
-| One per net | where its neighbours are close, what each of them adds, the waveforms and the eye |
+| One per net | where its neighbours are close, and at every receiver the crosstalk, the eye and when it samples |
 
 ## From a board to a report
 
@@ -62,6 +62,8 @@ Without that, the cover warns about every simulation of an older board: see [doc
 
 `--runs` takes the work folder or the archive. A report on a part of the runs is possible at any time; it says `INCOMPLETE`. So does one where another signal
 runs close to a simulated group without being part of it.
+
+How the numbers are made is shown on [an example worked out by hand](docs/textbook.md).
 
 Before trusting it, read what is [not included](docs/numbers.md). In short: it is about crosstalk and matching, and not a
 timing sign-off.

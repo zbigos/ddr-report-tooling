@@ -7,7 +7,7 @@ from ddrreport import coupling, eye, layout, response, runs
 from ddrreport.crosstalk import receivers, victims
 from ddrreport.settings import Settings
 
-RULES = Settings(vddq=1.35, rate_mts=800, vih_ac_mv=135, vih_dc_mv=90, crosstalk_mv=60, bits=400)
+RULES = Settings(vddq=1.35, rate_mts=800, vih_ac_mv=135, vih_dc_mv=90, crosstalk_mv=60, crosstalk_peak_mv=150, sampling_data_ps=200, sampling_address_ps=400, bits=400)
 
 
 def test_step_has_the_right_height_delay_and_edge(tmp_path):
@@ -25,9 +25,10 @@ def test_neighbours_add_up(tmp_path):
     found = victims(runs.load(bus(tmp_path, couple=0.02)), RULES)
     assert [v.name for v in found] == ["DQ0", "DQ1", "DQ2"]
     for victim in found:
-        assert victim.worst_mv == pytest.approx(2 * 0.02 * 1350, rel=0.01)
-        assert victim.at == f"U2.{victim.name[-1]}"
-        assert victim.eye.high_mv == pytest.approx(1350 * SWING / 2 - 0, abs=2 * 0.02 * 1350 + 10)
+        seen, = victim.receivers
+        assert seen.peak_mv == pytest.approx(2 * 0.02 * 1350, rel=0.01)
+        assert seen.at == f"U2.{victim.name[-1]}"
+        assert seen.eye.high_mv == pytest.approx(1350 * SWING / 2 - 0, abs=2 * 0.02 * 1350 + 10)
         assert victim.ok(RULES)
 
 
@@ -35,7 +36,7 @@ def test_opposite_neighbours_do_not_cancel(tmp_path):
     write_run(tmp_path, "DQ0")
     write_run(tmp_path, "DQ1", couple={"DQ0": 0.03})
     write_run(tmp_path, "DQ2", couple={"DQ0": -0.03})
-    assert victims(runs.load(tmp_path), RULES)[0].worst_mv == pytest.approx(81, rel=0.01)
+    assert victims(runs.load(tmp_path), RULES)[0].receivers[0].peak_to_peak_mv == pytest.approx(81, rel=0.01)
 
 
 def test_too_much_crosstalk_fails(tmp_path):
@@ -48,8 +49,8 @@ def test_a_pair_is_judged_as_the_difference(tmp_path):
     write_run(tmp_path, "DQS", nets, {"DQ0": 0.01}, pair=["DQSP", "DQSN"])
     pair = next(v for v in victims(runs.load(tmp_path), RULES) if v.name == "DQS")
     assert pair.nets == ["/ddr/DQSP", "/ddr/DQSN"]
-    assert pair.swing_mv == pytest.approx(2 * 1350 * SWING, rel=0.005)
-    assert pair.worst_mv == pytest.approx(0.01 * 1350, rel=0.02)
+    assert pair.receivers[0].swing_mv == pytest.approx(2 * 1350 * SWING, rel=0.005)
+    assert pair.receivers[0].peak_mv == pytest.approx(0.01 * 1350, rel=0.02)
     assert pair.need_mv == 270
 
 
@@ -63,7 +64,7 @@ def test_the_part_that_drives_does_not_listen(tmp_path):
 def test_scenarios_are_kept_apart(tmp_path):
     bus(tmp_path)
     bus(tmp_path, couple=0.1, scenario="read", drive="U2")
-    worst = {(v.scenario, v.name): v.worst_mv for v in victims(runs.load(tmp_path), RULES)}
+    worst = {(v.scenario, v.name): v.receivers[0].peak_mv for v in victims(runs.load(tmp_path), RULES)}
     assert worst["write", "DQ0"] == pytest.approx(54, rel=0.01) and worst["read", "DQ0"] == pytest.approx(270, rel=0.01)
 
 
@@ -72,30 +73,30 @@ def test_address_has_two_bits_of_time(tmp_path):
     folder = write_check(tmp_path / "check")
     found = layout.load(folder)[0]
     loaded = runs.load(tmp_path / "runs")
-    assert victims(loaded, RULES, found)[0].eye.ui_ps == 1250
+    assert victims(loaded, RULES, found)[0].receivers[0].eye.ui_ps == 1250
     for one in found.data["signals"]:
         one["group"] = "address"
-    assert victims(loaded, RULES, found)[0].eye.ui_ps == 2500
+    assert victims(loaded, RULES, found)[0].receivers[0].eye.ui_ps == 2500
 
 
 def test_eye_of_a_clean_step():
     time = np.arange(0, 2.5e-9, 1e-12)
     own = 0.8 / (1 + np.exp(-(time - 500e-12) / 20e-12))
-    clean = eye.build(time, own, [], 1000, 135, 500)
+    clean = eye.build(time, own, [], 1000, 135, 500, 1000, 100)
     assert clean.vref == pytest.approx(0.4, abs=1e-3)
     assert clean.high_mv == pytest.approx(400, abs=2) and clean.low_mv == pytest.approx(400, abs=2)
     crossing = 2 * 20 * np.log((0.4 + 0.135) / (0.4 - 0.135))            # how long the edge is inside the threshold
     assert clean.width_ps == pytest.approx(1000 - crossing, abs=32)
     middle = clean.traces[:, eye.SAMPLES // 2]
     assert (abs(middle - 0.4) > 0.39).all()                              # open in the middle of the picture
-    noisy = eye.build(time, own, [0.1 * own / 0.8], 1000, 135, 500)
+    noisy = eye.build(time, own, [0.1 * own / 0.8], 1000, 135, 500, 1000, 100)
     assert noisy.high_mv == pytest.approx(400, abs=2) and noisy.low_mv == pytest.approx(300, abs=2)
 
 
 def test_a_closed_eye_has_no_width():
     time = np.arange(0, 5e-9, 1e-12)
     slow = 0.8 * (1 - np.exp(-time / 2e-9))
-    assert eye.build(time, slow, [], 300, 135, 500).width_ps == 0
+    assert eye.build(time, slow, [], 300, 135, 500, 150, 50).width_ps == 0
 
 
 def test_spans(tmp_path):

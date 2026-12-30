@@ -13,17 +13,19 @@ class Eye:
     traces: Array                    # [n, 2 * SAMPLES], V, two bits wide with the opening in the middle of each
     ui_ps: float
     vref: float
-    high_mv: float                   # lowest one above VREF, at the best time to sample
+    high_mv: float                   # lowest one above VREF while the receiver samples
     low_mv: float                    # highest zero below VREF, there
     width_ps: float                  # for how long both clear the threshold
+    start_ps: float = 0.0            # of the traces, after the drivers switch
 
     @property
     def margin_mv(self) -> float:
         return min(self.high_mv, self.low_mv)
 
 
-def build(time: Array, own: Array, neighbours: list[Array], ui_ps: float, need_mv: float, bits: int, seed: int = 1) -> Eye:
-    """`own` and `neighbours` are step responses at the receiver. Everything is linear, so bits are sums of steps."""
+def build(time: Array, own: Array, neighbours: list[Array], ui_ps: float, need_mv: float, bits: int, sample_ps: float,
+          around_ps: float, seed: int = 1) -> Eye:
+    """`own` and `neighbours` are step responses at the receiver, which samples at `sample_ps`, give or take `around_ps`. Everything is linear, so bits are sums of steps."""
     rng = np.random.default_rng(seed)
     dt = ui_ps * 1e-12 / SAMPLES
     grid = np.arange(0, time[-1], dt)
@@ -41,14 +43,15 @@ def build(time: Array, own: Array, neighbours: list[Array], ui_ps: float, need_m
     ones = np.where(folded > vref, folded, np.inf).min(0) - vref
     zeros = vref - np.where(folded <= vref, folded, -np.inf).max(0)
     opening = np.minimum(ones, zeros)
-    best = int(opening.argmax())
+    away = (np.arange(SAMPLES) * ui_ps / SAMPLES - sample_ps + ui_ps / 2) % ui_ps - ui_ps / 2
+    inside, best = np.abs(away) <= around_ps, int(np.abs(away).argmin())
     clear = opening >= need_mv * 1e-3
     before, after = _around(clear, best)
     shift = (best + (after - before) // 2 - SAMPLES // 2) % SAMPLES
     line = total[settle * SAMPLES + shift:]
     count = len(line) // (2 * SAMPLES)
-    return Eye(line[:count * 2 * SAMPLES].reshape(count, 2 * SAMPLES), ui_ps, vref, float(ones[best]) * 1e3,
-               float(zeros[best]) * 1e3, float(min(before + after, SAMPLES)) * dt * 1e12)
+    return Eye(line[:count * 2 * SAMPLES].reshape(count, 2 * SAMPLES), ui_ps, vref, float(ones[inside].min()) * 1e3,
+               float(zeros[inside].min()) * 1e3, float(min(before + after, SAMPLES)) * dt * 1e12, shift * dt * 1e12)
 
 
 def _around(clear: "np.ndarray[tuple[int, ...], np.dtype[np.bool_]]", best: int) -> tuple[int, int]:

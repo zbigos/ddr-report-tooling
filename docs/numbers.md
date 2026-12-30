@@ -24,7 +24,7 @@ layout check is not among them, the cover names the group.
 
 A result says `INCOMPLETE`, and never `PASS`, if some crosstalk is known to be missing:
 
-- nets of the group that were never driven, because their runs are not finished;
+- nets of the group that were never driven, because their runs are not finished. DM in a read does not count, nobody drives it;
 - other signals close to the group that are not in it. `kicad-openems check` finds them on the current board and notes them in
   `run.json` (`not_simulated`). Say an address trace was moved next to DQ3: the cover names it, with its distance and length.
 
@@ -40,20 +40,30 @@ Only groups that `kicad-openems check` calls outdated have to be simulated again
 
 **Matching** pages repeat what `ddrcheck` measured. Nothing is worked out again.
 
+[An example worked out by hand](textbook.md) shows all of this on numbers that you can check. A test runs it.
+
 **Response.** A run of kicad-openEMS-tools has one driver switched with a short pulse. The voltage at every pad, divided by the
 voltage behind the driver's resistance, both as spectra, is the transfer function between them. The model is linear, so this
-also gives the response to an edge from 0 to `vddq` with the rise time `edge_ps`.
+also gives the response to an edge from 0 to `vddq` with the rise time `edge_ps`. A simulation that stops at 5 GHz cannot carry
+edges faster than 177 ps: cutting their spectrum there would make them ring. Then all edges are that slow, and the cover says so.
 
-**Crosstalk** of a net is what the other nets of its group add at its receiver. Their responses are added as absolute values,
-which means that each neighbour switches in the direction that hurts most, all at the same time. With several receivers the
-worst one counts. A pair counts as P minus N.
+**Crosstalk** of a net is what the other nets of its group add, at every receiver on its own. A pair counts as P minus N. The black
+lines in the chart are the highest and the lowest that all neighbours together can reach at each moment of a bit, with the worst
+bits that they could send. That is peak distortion analysis: take the response to a single 1 between zeros, and add up all that is
+positive, or all that is negative, over all neighbours and all bits sent so far. Two numbers come from it:
+
+- **While sampling**, judged against `crosstalk_mv`: the furthest from zero within the sampling period, green in the charts. The
+  receiver looks half a bit after the net's own edge arrives, give or take `sampling_data_ps` or `sampling_address_ps`. DQS switches
+  together with DQ in a read, so there it is around its own edge.
+- **Peak to peak**, compared with `crosstalk_peak_mv`: from the lowest to the highest at any moment. If it has settled before the
+  receiver looks, it does no harm there, so more is `noisy` and not a FAIL. Overshoot beyond the supplies is not checked.
 
 **Eye.** Random bits on the net, and different random bits on every neighbour, all with the same clock. VREF is half of the net's
-own swing. `Eye above / below` is the lowest one above VREF and the highest zero below it at the best time to sample, and the
+own swing. `Eye above / below` is the lowest one above VREF and the highest zero below it within the sampling period, and the
 width is how long both stay outside `vih_ac_mv`. For a pair, the thresholds count twice.
 
 **Receivers** are the parts on the net that do not drive and that have an input capacitance in the simulation. Terminations have
 none.
 
-**Not included:** jitter, supply noise, ringing from the package, the setup and hold times of the DRAM, and nets that were not in
+**Not included:** jitter, supply noise, ringing from the package, a budget for setup and hold, and nets that were not in
 the simulated group. A passed eye is no timing budget.

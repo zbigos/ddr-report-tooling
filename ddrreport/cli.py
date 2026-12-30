@@ -32,9 +32,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.json:
         print(json.dumps(dict(ok=bool(ok), complete=not (build.missing(simulated) or build.close_by(simulated)), out=str(args.out), notes=notes, layouts=[
             dict(interface=one.name, ok=one.data["ok"], errors=one.data["errors"], warnings=one.data["warnings"]) for one in layouts],
-            nets=[dict(group=v.group, scenario=v.scenario, net=v.name, receiver=v.at, crosstalk_mv=round(v.worst_mv, 2),
-                       eye_high_mv=round(v.eye.high_mv, 1), eye_low_mv=round(v.eye.low_mv, 1), need_mv=v.need_mv,
-                       eye_width_ps=round(v.eye.width_ps, 1), ok=chosen is not None and v.ok(chosen)) for v in victims]), indent=1))
+            nets=[dict(group=v.group, scenario=v.scenario, net=v.name, receiver=seen.at, crosstalk_mv=round(seen.sampling_mv, 2),
+                       crosstalk_peak_mv=round(seen.peak_mv, 2), crosstalk_peak_to_peak_mv=round(seen.peak_to_peak_mv, 2),
+                       eye_high_mv=round(seen.eye.high_mv, 1), eye_low_mv=round(seen.eye.low_mv, 1), need_mv=v.need_mv,
+                       eye_width_ps=round(seen.eye.width_ps, 1), ok=chosen is not None and v.passes(seen, chosen),
+                       noisy=chosen is not None and v.result(seen, chosen) == "noisy") for v in victims for seen in v.receivers]), indent=1))
     else:
         for note in notes:
             print(f"note: {note}")

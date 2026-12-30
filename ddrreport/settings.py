@@ -13,7 +13,10 @@ class Settings:
     rate_mts: float                  # data rate; address and command change at half of it
     vih_ac_mv: float                 # the receiver needs this much above VREF, and as much below, when it samples
     vih_dc_mv: float                 # drawn in the eye, not judged
-    crosstalk_mv: float              # all neighbours together, at the receiver
+    crosstalk_mv: float              # all neighbours together, while the receiver samples
+    crosstalk_peak_mv: float         # the same at any time, from peak to peak. More is a warning
+    sampling_data_ps: float          # how long before and after the strobe data has to be still
+    sampling_address_ps: float       # and address and command, around the clock
     title: str = ""
     edge_ps: float = 100             # 10 to 90 %, of every driver
     bits: int = 3000                 # random bits in an eye

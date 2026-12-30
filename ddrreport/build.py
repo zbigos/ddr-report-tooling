@@ -1,4 +1,5 @@
 """Put the report together from whatever inputs there are."""
+import re
 from pathlib import Path
 from typing import Any
 
@@ -7,12 +8,15 @@ from matplotlib.backends.backend_pdf import PdfPages
 from .crosstalk import Victim, victims
 from .layout import Layout
 from .pages import cover, findings, matching, overview, victim
+from .response import NULL
 from .runs import Run
 from .settings import Settings
 from .style import short
 
+MASK = re.compile(r"DM\d*$")
 
-def notes(layouts: list[Layout], runs: list[Run], settings: Settings | None) -> list[str]:
+
+def notes(layouts: list[Layout], runs: list[Run], settings: Settings | None, judged: list[Victim]) -> list[str]:
     """Reasons to trust the results less than they look."""
     out = []
     dated = [run for run in runs if run.boards]
@@ -25,12 +29,10 @@ def notes(layouts: list[Layout], runs: list[Run], settings: Settings | None) -> 
         out.append("The simulations are of different versions of the board. Run kicad-openems check, and repeat what is outdated.")
     if any("board_sha256" not in run.info for run in runs):
         out.append("Some simulations do not say which board they are of, so this report cannot tell whether they are up to date.")
-    if settings:
-        limits = [run.info["fmax_ghz"] for run in runs if "fmax_ghz" in run.info]
-        needs = 885 / settings.edge_ps                           # GHz, where the spectrum of the edge first reaches zero
-        if limits and min(limits) < 0.99 * needs:
-            out.append(f"Edges of {settings.edge_ps:g} ps have content up to {needs:.1f} GHz, but the simulations stop at "
-                       f"{min(limits):g} GHz. The waveforms are smoother than the real ones.")
+    if used := max((victim.edge_ps for victim in judged), default=0.0):
+        if settings and used > 1.01 * settings.edge_ps:
+            out.append(f"The simulations stop at {NULL / used:.0f} GHz, too low for edges of {settings.edge_ps:g} ps, so all drivers have edges of "
+                       f"{used:.0f} ps here. Faster ones would give higher peaks of crosstalk.")
     if runs and not layouts:
         out.append("There is no layout check, so address and command signals cannot be told apart. All eyes are at the full data rate, "
                    "which is too strict for address and command.")
@@ -61,7 +63,10 @@ def missing(runs: list[Run]) -> dict[tuple[str, str], set[str]]:
     out = {}
     for key in sorted({run.key[:2] for run in runs}):
         members = [run for run in runs if run.key[:2] == key]
-        if left := {port["net"] for run in members for port in run.info["ports"]} - {net for run in members for net in run.nets}:
+        left = {port["net"] for run in members for port in run.info["ports"]} - {net for run in members for net in run.nets}
+        writes = {net for run in runs for net in run.nets if run.drive != members[0].drive}
+        left -= {net for net in left & writes if MASK.search(net)}            # nobody drives a mask in a read
+        if left:
             out[key] = left
     return out
 
@@ -80,7 +85,7 @@ def write(path: Path, layouts: list[Layout], runs: list[Run], settings: Settings
             for one in victims(group, settings, layout):
                 owner[id(one)] = layout
                 judged.append(one)
-    remarks = notes(layouts, runs, settings)
+    remarks = notes(layouts, runs, settings, judged)
     ok: bool | None = all(layout.data["ok"] for layout in layouts) and (settings is None or all(v.ok(settings) for v in judged))
     left = set(missing(runs)) | set(close_by(runs))
     if ok and left:

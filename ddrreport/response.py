@@ -4,6 +4,7 @@ import numpy as np
 from .runs import Array, Run
 
 STEP = 2e-12                         # s, of all waveforms in the report
+NULL = 885                           # GHz ps: the spectrum of an edge of 100 ps, 10 to 90 %, first reaches zero at 8.85 GHz
 
 
 def transfer(run: Run) -> tuple[Array, dict[str, "np.ndarray[tuple[int, ...], np.dtype[np.complex128]]"]]:
@@ -24,6 +25,12 @@ def transfer(run: Run) -> tuple[Array, dict[str, "np.ndarray[tuple[int, ...], np
         h[band] = spectrum(values)[band] / source[band]
         out[name] = h
     return frequency, out
+
+
+def shortest_edge(run: Run) -> float:
+    """The fastest edge, 10 to 90 % in ps, that the simulation can carry. Cutting the spectrum of a faster one makes it ring."""
+    frequency, h = transfer(run)
+    return NULL / (float(frequency[np.any([values != 0 for values in h.values()], axis=0)].max()) / 1e9)
 
 
 def step_responses(run: Run, volts: float, edge_ps: float) -> tuple[Array, dict[str, Array]]:

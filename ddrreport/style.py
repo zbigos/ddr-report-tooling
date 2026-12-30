@@ -11,6 +11,7 @@ from matplotlib.patches import Rectangle  # noqa: E402
 
 A4 = (11.69, 8.27)
 GREEN, RED, AMBER, GREY, BLUE = "#2e7d32", "#c62828", "#b26a00", "0.45", "#1f5fa8"
+SAMPLING = "#00897b"                 # when a receiver looks at its signal
 LAYERS = ["#c0392b", "#e67e22", "#16a085", "#8e44ad", "#2e86de", "#b8860b", "#d81b60", "#546e7a"]
 ROW = 0.026                          # height of a table row, of the page
 Colour = Callable[[int, int, str], dict[str, Any]]
@@ -54,7 +55,7 @@ def passed(ok: bool) -> str:
 
 def verdicts(i: int, j: int, text: str) -> dict[str, Any]:
     """Colour for the cells that give a result."""
-    colour = {"PASS": GREEN, "FAIL": RED, "error": RED, "warning": AMBER, "incomplete": AMBER}.get(text)
+    colour = {"PASS": GREEN, "FAIL": RED, "error": RED, "warning": AMBER, "incomplete": AMBER, "noisy": AMBER}.get(text)
     return {"color": colour, "weight": "bold"} if colour else {}
 
 

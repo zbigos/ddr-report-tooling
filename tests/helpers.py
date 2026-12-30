@@ -5,15 +5,15 @@ from pathlib import Path
 
 import numpy as np
 
-SETTINGS = dict(vddq=1.35, rate_mts=800, vih_ac_mv=135, vih_dc_mv=90, crosstalk_mv=60)
+SETTINGS = dict(vddq=1.35, rate_mts=800, vih_ac_mv=135, vih_dc_mv=90, crosstalk_mv=60, crosstalk_peak_mv=150, sampling_data_ps=200, sampling_address_ps=400)
 NETS = ("DQ0", "DQ1", "DQ2")
 SWING = 0.6                          # of the source, at the receiver
 DELAY = 200e-12
 
 
 def pulse(t):
-    """A Gaussian with content up to about 6 GHz."""
-    return np.exp(-(((t - 400e-12) / 90e-12) ** 2))
+    """A Gaussian with content up to about 15 GHz."""
+    return np.exp(-(((t - 400e-12) / 45e-12) ** 2))
 
 
 def write_run(folder, driver, nets=NETS, couple=None, group="byte0", scenario="write", drive="U1", pair=None, **extra):
