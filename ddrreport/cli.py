@@ -25,7 +25,7 @@ def main(argv: list[str] | None = None) -> int:
         chosen = settings.load(args.settings) if args.settings else None
         layouts = [found for path in args.check for found in layout.load(path)]
         simulated = [run for path in args.runs for run in runs.load(path)]
-        ok, victims, notes = build.write(args.out, layouts, simulated, chosen)
+        ok, victims, silent, notes = build.write(args.out, layouts, simulated, chosen)
     except (ValueError, OSError) as e:
         print(json.dumps(dict(ok=False, error=str(e))) if args.json else f"error: {e}", file=sys.stdout if args.json else sys.stderr)
         return 2
@@ -36,7 +36,9 @@ def main(argv: list[str] | None = None) -> int:
                        crosstalk_peak_mv=round(seen.peak_mv, 2), crosstalk_peak_to_peak_mv=round(seen.peak_to_peak_mv, 2),
                        eye_high_mv=round(seen.eye.high_mv, 1), eye_low_mv=round(seen.eye.low_mv, 1), need_mv=v.need_mv,
                        eye_width_ps=round(seen.eye.width_ps, 1), ok=chosen is not None and v.passes(seen, chosen),
-                       noisy=chosen is not None and v.result(seen, chosen) == "noisy") for v in victims for seen in v.receivers]), indent=1))
+                       noisy=chosen is not None and v.result(seen, chosen) == "noisy") for v in victims for seen in v.receivers],
+            quiet=[dict(group=one.group, scenario=one.scenario, net=one.net, at=one.at, peak_mv=round(one.peak_mv, 2), limit_mv=one.limit_mv,
+                        ok=one.ok) for one in silent]), indent=1))
     else:
         for note in notes:
             print(f"note: {note}")

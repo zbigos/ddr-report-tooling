@@ -24,6 +24,7 @@ In `ddrreport/`:
 | `cli.py`, `build.py` | the command; which pages there are, and the notes on the cover |
 | `layout.py`, `runs.py`, `settings.py` | the three inputs |
 | `response.py`, `eye.py`, `crosstalk.py` | from pulses to steps, eyes and results |
+| `quiet.py` | nets that nobody drives, such as VREF |
 | `coupling.py` | where two nets run next to each other |
 | `style.py` | page, header, table and colours |
 | `pages/` | one module for every kind of page |

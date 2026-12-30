@@ -7,7 +7,8 @@ from matplotlib.backends.backend_pdf import PdfPages
 
 from .crosstalk import Victim, victims
 from .layout import Layout
-from .pages import cover, findings, matching, overview, victim
+from .pages import cover, findings, matching, overview, quiet, victim
+from .quiet import Quiet, quiet_nets
 from .response import NULL
 from .runs import Run
 from .settings import Settings
@@ -64,6 +65,7 @@ def missing(runs: list[Run]) -> dict[tuple[str, str], set[str]]:
     for key in sorted({run.key[:2] for run in runs}):
         members = [run for run in runs if run.key[:2] == key]
         left = {port["net"] for run in members for port in run.info["ports"]} - {net for run in members for net in run.nets}
+        left -= {net for run in members for net in run.info.get("quiet", [])}
         writes = {net for run in runs for net in run.nets if run.drive != members[0].drive}
         left -= {net for net in left & writes if MASK.search(net)}            # nobody drives a mask in a read
         if left:
@@ -72,7 +74,7 @@ def missing(runs: list[Run]) -> dict[tuple[str, str], set[str]]:
 
 
 def write(path: Path, layouts: list[Layout], runs: list[Run], settings: Settings | None) \
-        -> tuple[bool | None, list[Victim], list[str]]:
+        -> tuple[bool | None, list[Victim], list[Quiet], list[str]]:
     """Returns whether everything passed, the simulated nets, and the notes on the cover.
 
     Nothing has failed so far, but some of the crosstalk is missing: that is None."""
@@ -85,8 +87,9 @@ def write(path: Path, layouts: list[Layout], runs: list[Run], settings: Settings
             for one in victims(group, settings, layout):
                 owner[id(one)] = layout
                 judged.append(one)
+    silent = quiet_nets(runs, settings, layouts[0] if layouts else None) if settings else []
     remarks = notes(layouts, runs, settings, judged)
-    ok: bool | None = all(layout.data["ok"] for layout in layouts) and (settings is None or all(v.ok(settings) for v in judged))
+    ok: bool | None = all(layout.data["ok"] for layout in layouts) and (settings is None or (all(v.ok(settings) for v in judged) and all(one.ok for one in silent)))
     left = set(missing(runs)) | set(close_by(runs))
     if ok and left:
         ok = None
@@ -102,4 +105,6 @@ def write(path: Path, layouts: list[Layout], runs: list[Run], settings: Settings
                 overview.add(pdf, members, settings, key in left)
                 for one in members:
                     victim.add(pdf, one, settings, owner[id(one)])
-    return ok, judged, remarks
+            for name in dict.fromkeys((one.group, one.scenario, one.net) for one in silent):
+                quiet.add(pdf, [one for one in silent if (one.group, one.scenario, one.net) == name])
+    return ok, judged, silent, remarks

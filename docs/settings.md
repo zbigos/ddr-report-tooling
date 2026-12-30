@@ -15,6 +15,7 @@ Unknown keys are errors.
 | `sampling_address_ps` | required | the same around the clock for address and command, tIS and tIH |
 | `edge_ps` | 100 | rise time of the drivers, 10 to 90 %. Shorter means more crosstalk. If the simulations stop too early for it, a slower one is used and the cover says so |
 | `bits` | 3000 | random bits in each eye |
+| `quiet_mv` | none | for nets that the simulations only listen to: `{CH0_VREF: 13.5}`. The most that all others may move it, in either direction, mV. JEDEC allows 1 % of the supply for VREF |
 | `title` | `DRAM routing` | on the cover |
 
 `vih_ac_mv` and `vih_dc_mv` belong to the DRAM. For reads they are used for the FPGA too, so look at its data sheet if it needs

@@ -58,6 +58,13 @@ positive, or all that is negative, over all neighbours and all bits sent so far.
 - **Peak to peak**, compared with `crosstalk_peak_mv`: from the lowest to the highest at any moment. If it has settled before the
   receiver looks, it does no harm there, so more is `noisy` and not a FAIL. Overshoot beyond the supplies is not checked.
 
+Address, command and clock change once in a clock, data twice. So for an address, data neighbours have two bits in every one of
+its own.
+
+**Quiet nets** are in the simulation, but nobody drives them (`quiet` in the config of `kicad-openems`), such as VREF. Each gets a page
+with the same highest and lowest lines at every part that listens, judged at any time against `quiet_mv`. Without a limit there, the page
+only shows them.
+
 **Eye.** Random bits on the net, and different random bits on every neighbour, all with the same clock. VREF is half of the net's
 own swing. `Eye above / below` is the lowest one above VREF and the highest zero below it within the sampling period, and the
 width is how long both stay outside `vih_ac_mv`. For a pair, the thresholds count twice.

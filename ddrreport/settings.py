@@ -1,6 +1,6 @@
 """The report's own file: speed, supply and limits. docs/settings.md explains every key."""
 import dataclasses
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +20,7 @@ class Settings:
     title: str = ""
     edge_ps: float = 100             # 10 to 90 %, of every driver
     bits: int = 3000                 # random bits in an eye
+    quiet_mv: dict[str, float] = field(default_factory=dict)     # {net that nobody drives: most that others may move it, either way}
 
     def ui_ps(self, shared: bool) -> float:
         """How long a bit lasts. `shared` is address and command, which are sampled once in a clock."""
@@ -33,9 +34,13 @@ def load(path: Path) -> Settings:
     fields = {f.name: f for f in dataclasses.fields(Settings)}
     if unknown := sorted(set(data) - set(fields)):
         raise ValueError(f"{path}: unknown key {', '.join(unknown)}; there are {', '.join(fields)}")
-    if lacking := [name for name, f in fields.items() if f.default is dataclasses.MISSING and name not in data]:
+    if lacking := [name for name, f in fields.items() if f.default is dataclasses.MISSING and f.default_factory is dataclasses.MISSING and name not in data]:
         raise ValueError(f"{path}: needs {', '.join(lacking)}")
-    for name, value in data.items():
-        if name != "title" and not (isinstance(value, (int, float)) and value > 0):
+    numbers = {name: value for name, value in data.items() if name not in ("title", "quiet_mv")}
+    quiet = data.get("quiet_mv", {})
+    if not isinstance(quiet, dict):
+        raise ValueError(f"{path}: quiet_mv has to be nets with a number for each")
+    for name, value in [*numbers.items(), *quiet.items()]:
+        if not (isinstance(value, (int, float)) and value > 0):
             raise ValueError(f"{path}: {name} has to be a number above 0")
     return Settings(**data)
